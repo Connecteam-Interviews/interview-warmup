@@ -48,21 +48,21 @@ Do not commit this file.
 Do not trust `git config user.name` or `user.email`. Do not run `gh`. Always run these as real shell calls from the **repo root**.
 
 ```bash
-git fetch origin
-```
-
-If that fails, **stop**. Help them fix Git/GitHub auth (SSH key or HTTPS credentials). Do not install GitHub CLI.
-
-Then check which account git is using over SSH:
-
-```bash
 ssh -T git@github.com
 ```
 
-That command is GitHub’s git/SSH check, not GitHub CLI. The greeting is `Hi <login>!`. Compare **case-insensitively** to the typed username.
+That command is GitHub’s git/SSH check, not GitHub CLI. It exits non-zero even on success; read the output. The greeting is `Hi <login>!`. Compare **case-insensitively** to the typed username.
 
-- If SSH is not set up yet, help them add a key or switch `origin` to HTTPS and retry `git fetch origin`. Then retry `ssh -T git@github.com`.
-- If the greeting is a **different** login, **stop**. They must use the GitHub account they typed (new SSH key or HTTPS credentials for that user). Then confirm `ssh -T git@github.com` matches before installing anything.
+This greeting is the only pass. `git fetch` over HTTPS succeeds on this public repo without any login, so it proves nothing, and HTTPS credentials alone do not pass prep. The interview-day skill identifies the candidate by this same greeting.
+
+- If there is no greeting (`Permission denied (publickey)`, timeout, host-key prompt), help them create an SSH key and add it to the GitHub account they typed (https://github.com/settings/keys), then retry `ssh -T git@github.com`. Do not switch `origin` to HTTPS as a workaround.
+- If the greeting is a **different** login, **stop**. They must add an SSH key for the account they typed. Then confirm `ssh -T git@github.com` matches before installing anything.
+
+Append to `PREP.md`:
+
+```markdown
+github_ssh: <login from the greeting>
+```
 
 ## 3. GitHub two-factor authentication
 
@@ -84,48 +84,72 @@ If they cannot turn it on now, **stop**. Prep is not complete.
 
 ## 4. Prerequisites
 
-From the repo root, verify:
-
-```bash
-python3 --version || python --version
-node --version
-npm --version
-git --version
-```
-
-On Windows, `py --version` or `py -3 --version` is enough if `python` / `python3` is missing.
-
 Minimums (newer is allowed and preferred if already installed):
 
 - Python **3.11 or newer** (3.12, 3.13, … are fine)
 - Node.js **24 or newer** (25+ is fine; do not require LTS)
 - Git
 
-Do **not** require `python3.11` or Node 24 specifically. Do **not** install a second toolchain to match a pin. Use the first interpreter on PATH that meets the minimum.
+Do **not** install a second toolchain to match a pin.
 
-If a prerequisite is **missing or older than the minimum**, **stop** and tell them how to install it using the README section for their OS. Do not install system packages unless they explicitly ask.
+### Python
 
-## 5. Backend
+`python3` on PATH is often an old interpreter (macOS ships 3.9 at `/usr/bin/python3`) while a newer one is installed elsewhere. List every candidate before deciding.
 
-macOS/Linux — use the same `python3` / `python` that passed the version check:
+macOS/Linux:
 
 ```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+for p in python3 python3.14 python3.13 python3.12 python3.11 python \
+         /opt/homebrew/bin/python3 /usr/local/bin/python3 "$HOME/.pyenv/shims/python3"; do
+  c=$(command -v "$p" 2>/dev/null) || continue
+  echo "$c $("$c" -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])' 2>/dev/null)"
+done
 ```
 
 Windows PowerShell:
 
 ```powershell
-cd backend
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+py -0p
 ```
 
-If `.venv` already exists, reuse it and only reinstall requirements.
+Pick the first entry that is 3.11 or newer and call its full path `PYTHON`. Use that exact path for the venv below, not bare `python3`. If none qualifies, **stop** and tell them how to install a current Python using the README section for their OS. Do not install system packages unless they explicitly ask.
+
+### Node and Git
+
+```bash
+node --version
+npm --version
+git --version
+```
+
+If either is **missing or older than the minimum**, **stop** and point them to the README section for their OS.
+
+Append to `PREP.md`:
+
+```markdown
+python: <PYTHON full path> <version>
+node: <version>
+```
+
+## 5. Backend
+
+macOS/Linux — use the `PYTHON` path chosen above:
+
+```bash
+cd backend
+"$PYTHON" -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+Windows PowerShell — use the `PYTHON` path chosen above:
+
+```powershell
+cd backend
+& "$PYTHON" -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+If `.venv` already exists, check `.venv/bin/python --version` (Windows: `.\.venv\Scripts\python.exe --version`). Reuse it and only reinstall requirements if it is 3.11 or newer; otherwise delete `.venv` and recreate it with `PYTHON`.
 
 ## 6. Frontend
 
@@ -164,6 +188,12 @@ If a server failed, show the terminal error and fix install issues before declar
 
 ## 8. Done
 
+Append to `PREP.md`:
+
+```markdown
+servers: ok
+```
+
 Tell the candidate:
 
 - Prep is complete
@@ -171,3 +201,11 @@ Tell the candidate:
 - GitHub two-factor authentication is on for that account
 - The three URLs
 - They can close the app until interview day; the interview uses a **different private repo**
+
+Then print this summary line, filled in from `PREP.md`, in its own code block, and ask them to keep it. The interviewer asks them to paste it at the start of the interview:
+
+```text
+prep ok | github=<login> | 2fa=on | python=<PYTHON full path> <version> | node=<version>
+```
+
+Print it only when every step above passed. If any step stopped, do not print it.
