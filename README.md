@@ -4,7 +4,7 @@ This repo checks that your laptop has everything needed for the Connecteam inter
 
 Clone it. In Cursor, open the **repo root** (`interview-warmup`), then in Agent chat type **`/setup-prep`**. The skill does the rest: asks for your GitHub username, checks GitHub greets that user over SSH, has you turn on GitHub two-factor authentication, installs Python/Node deps, starts the app.
 
-When it passes, it prints a one-line `prep ok | …` summary. **Keep that line.** Your interviewer will ask you to paste it at the start of the interview.
+When it passes, it prints a one-line `prep ok | …` summary. That means prep is done. You do not bring that line to the interview.
 
 For this install, use a **personal free** Cursor account. On interview day we give you a paid Cursor account.
 
@@ -77,14 +77,4 @@ npm install
 npm run dev
 ```
 
-When both are up, build your summary line for the interviewer from these commands:
-
-```bash
-ssh -T git@github.com
-backend/.venv/bin/python --version   # Windows: backend\.venv\Scripts\python.exe --version
-node --version
-```
-
-```text
-prep ok | github=<login from ssh -T> | 2fa=on | python=<version> | node=<version>
-```
+When both are up, prep is done. You do not bring a summary line to the interview.

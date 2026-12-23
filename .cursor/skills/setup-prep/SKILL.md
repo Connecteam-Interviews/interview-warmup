@@ -202,7 +202,7 @@ Tell the candidate:
 - The three URLs
 - They can close the app until interview day; the interview uses a **different private repo**
 
-Then print this summary line, filled in from `PREP.md`, in its own code block, and ask them to keep it. The interviewer asks them to paste it at the start of the interview:
+Then print this summary line, filled in from `PREP.md`, in its own code block. It is the pass signal for this prep run. Do not tell them to keep it for the interviewer. The interviewer will not ask them to paste it:
 
 ```text
 prep ok | github=<login> | 2fa=on | python=<PYTHON full path> <version> | node=<version>
